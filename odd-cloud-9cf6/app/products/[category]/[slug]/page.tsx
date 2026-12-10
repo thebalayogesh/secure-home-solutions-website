@@ -1,21 +1,17 @@
 // app/products/[category]/[slug]/page.tsx
-
 import { Metadata } from "next";
-
-
 import { getProductBySlug } from "@/lib/getProducts";
 import ProductPageClient from "@/components/ProductPageClient";
-
 import { ProductType } from "@/types/product";
 import products from "@/data/products.json";
 
+const BASE_URL = "https://homelockers.in";
 
-const BASE_URL = "https://www.homelockers.in";
+export const dynamicParams = false;
 
 // --------------------------------------------------
 // Pre-generate all product pages at build time
 // --------------------------------------------------
-
 export function generateStaticParams() {
   return products.flatMap((product: ProductType) =>
     product.category.map((category: string) => ({
@@ -28,7 +24,6 @@ export function generateStaticParams() {
 // --------------------------------------------------
 // Generate SEO + Open Graph metadata
 // --------------------------------------------------
-
 export async function generateMetadata({
   params,
 }: {
@@ -38,20 +33,19 @@ export async function generateMetadata({
   }>;
 }): Promise<Metadata> {
   const { category, slug } = await params;
-
   const product: ProductType | undefined = getProductBySlug(slug);
 
-  // Product not found
   if (!product) {
     return {
       title: "Product Not Found | Secure Home Solutions",
       description: "This product does not exist.",
+      robots: { index: false, follow: false },
     };
   }
 
-  // --------------------------------------------------
-  // Basic product information
-  // --------------------------------------------------
+  const primaryCategory = product.category[0] || category;
+  const isPrimaryUrl = category === primaryCategory;
+  const canonicalUrl = `${BASE_URL}/products/${primaryCategory}/${slug}`;
 
   const productName = product.name;
 
@@ -62,102 +56,57 @@ export async function generateMetadata({
   }).format(Number(product.price));
 
   const formattedWeight = product.weight;
-
-  const formattedSize =
-    product.size?.[0]?.replace("(cm)", "").trim() || "";
-
-  const volume = product.volume
-    ? `${product.volume}`
-    : "";
-
-  // --------------------------------------------------
-  // Normal SEO description
-  // --------------------------------------------------
+  const formattedSize = product.size?.[0]?.replace("(cm)", "").trim() || "";
+  const volume = product.volume ? `${product.volume}` : "";
 
   const seoDescription =
     product.description?.slice(0, 160) ||
-    `Buy ${productName} from Secure Home Solutions. Premium security, durable construction, and reliable protection for your home.`;
-
-  // --------------------------------------------------
-  // OG description
-  //
-  // Keep this SHORT.
-  // WhatsApp/Facebook/LinkedIn previews have limited space.
-  // --------------------------------------------------
+    `Buy ${productName} from Secure Home Solutions in Chennai. Authentic Godrej security locker with warranty and doorstep installation.`;
 
   let ogDescription = "";
-
-  if (category === "locks") {
-    const methods =
-      product.lock_mechanism?.join(" + ").toUpperCase() || "";
-
+  if (primaryCategory === "locks") {
+    const methods = product.lock_mechanism?.join(" + ").toUpperCase() || "";
     ogDescription = [
       formattedPrice,
       methods ? `Unlock: ${methods}` : "",
       "Smart keyless security",
     ]
       .filter(Boolean)
-      .join(" ");
+      .join(" • ");
   } else {
     ogDescription = [
       formattedPrice,
       formattedWeight,
       formattedSize ? `${formattedSize} cm` : "",
       volume ? `${volume} capacity` : "",
-
     ]
       .filter(Boolean)
       .join(" • ");
   }
-
-  // Add a short business description
   ogDescription += " • Secure Home Solutions";
 
-  // --------------------------------------------------
-  // Product image
-  // --------------------------------------------------
-
-  const firstImage =
-    product.images?.[0] || "/images/site/shs-ico.webp";
-
+  const firstImage = product.images?.[0] || "/images/site/shs-ico.webp";
   const productImage = firstImage.startsWith("http")
     ? firstImage
-    : `${BASE_URL}${firstImage.startsWith("/") ? "" : "/"
-    }${firstImage}`;
-
-  // --------------------------------------------------
-  // Canonical product URL
-  // --------------------------------------------------
-
-  const productUrl =
-    `${BASE_URL}/products/${category}/${slug}`;
-
-  // --------------------------------------------------
-  // Metadata
-  // --------------------------------------------------
+    : `${BASE_URL}${firstImage.startsWith("/") ? "" : "/"}${firstImage}`;
 
   return {
     title: `${productName} | Secure Home Solutions`,
-
     description: seoDescription,
-
     alternates: {
-      canonical: productUrl,
+      canonical: canonicalUrl,
     },
-
+    robots: {
+      index: isPrimaryUrl,
+      follow: true,
+    },
     openGraph: {
       title: productName,
-
       description: ogDescription,
-
-      url: productUrl,
-
+      url: canonicalUrl,
       siteName: "Secure Home Solutions",
-
       locale: "en_IN",
-
       type: "website",
-
       images: [
         {
           url: productImage,
@@ -167,14 +116,10 @@ export async function generateMetadata({
         },
       ],
     },
-
     twitter: {
       card: "summary_large_image",
-
       title: productName,
-
       description: seoDescription,
-
       images: [
         {
           url: productImage,
@@ -188,7 +133,6 @@ export async function generateMetadata({
 // --------------------------------------------------
 // Product Page
 // --------------------------------------------------
-
 export default async function ProductPage({
   params,
 }: {
@@ -198,13 +142,7 @@ export default async function ProductPage({
   }>;
 }) {
   const { category, slug } = await params;
-
-  const product: ProductType | undefined =
-    getProductBySlug(slug);
-
-  // --------------------------------------------------
-  // Product not found
-  // --------------------------------------------------
+  const product: ProductType | undefined = getProductBySlug(slug);
 
   if (!product) {
     return (
@@ -214,9 +152,8 @@ export default async function ProductPage({
     );
   }
 
-  // --------------------------------------------------
-  // Related products
-  // --------------------------------------------------
+  const primaryCategory = product.category[0] || category;
+  const canonicalUrl = `${BASE_URL}/products/${primaryCategory}/${slug}`;
 
   const relatedProducts = products
     .filter(
@@ -226,70 +163,41 @@ export default async function ProductPage({
     )
     .slice(0, 4);
 
-  // --------------------------------------------------
-  // Product SEO description
-  // --------------------------------------------------
-
   const seoDescription =
     product.description?.slice(0, 160) ||
-    `Buy ${product.name} from Secure Home Solutions. Premium security, durable construction, and reliable protection for your home.`;
-
-  // --------------------------------------------------
-  // JSON-LD Product Schema
-  // --------------------------------------------------
+    `Buy ${product.name} from Secure Home Solutions in Chennai. Authentic Godrej security locker with warranty and doorstep installation.`;
 
   const productImages = (product.images || []).map((img) =>
     img.startsWith("http")
       ? img
-      : `${BASE_URL}${img.startsWith("/") ? "" : "/"
-      }${img}`
+      : `${BASE_URL}${img.startsWith("/") ? "" : "/"}${img}`
   );
 
   return (
     <>
-      {/* ---------------------------------------------
-          Product Structured Data
-      ---------------------------------------------- */}
-
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org/",
             "@type": "Product",
-
             name: product.name,
-
             image: productImages,
-
-            description:
-              product.description || seoDescription,
-
+            description: product.description || seoDescription,
             brand: {
               "@type": "Brand",
               name: "Godrej",
             },
-
             offers: {
               "@type": "Offer",
-
               priceCurrency: "INR",
-
               price: product.price,
-
-              availability:
-                "https://schema.org/InStock",
-
-              url:
-                `${BASE_URL}/products/${category}/${slug}`,
+              availability: "https://schema.org/InStock",
+              url: canonicalUrl,
             },
           }),
         }}
       />
-
-      {/* ---------------------------------------------
-          Product UI
-      ---------------------------------------------- */}
 
       <ProductPageClient
         product={product}

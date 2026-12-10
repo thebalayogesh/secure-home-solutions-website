@@ -6,6 +6,7 @@
 		"dev": "next dev --turbopack",
 		"dev:local": "portless homelockers next dev",
 		"build": "next build",
+		"postbuild": "node scripts/generate-sitemap.mjs",
 		"start": "next start",
 		"lint": "next lint",
 		"deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
