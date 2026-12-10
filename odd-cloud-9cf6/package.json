@@ -45,6 +45,10 @@
 		"wrangler": "^4.37.0"
 	},
 	"pnpm": {
-	 "onlyBuiltDependencies": true
+	 "onlyBuiltDependencies": [
+		"esbuild",
+      "sharp",
+      "workerd"
+	 ]
 	}
 }
