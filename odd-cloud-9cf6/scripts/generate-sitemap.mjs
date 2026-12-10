@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SITE_URL = "https://www.homelockers.in";
+const SITE_URL = "https://homelockers.in";
 const OUT_DIR = path.resolve("out");
 const PRODUCTS_PATH = path.resolve("data/products.json"); // update if stored elsewhere
 const LASTMOD = new Date().toISOString().split("T")[0];
